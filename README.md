@@ -27,7 +27,7 @@ Create the bot with [@BotFather](https://t.me/BotFather). Send `/id` to the bot 
 Build: `pip install -r requirements.txt`, Start: `python bot.py`. Set `BOT_TOKEN`, `GEMINI_API_KEY`, `DATABASE_URL`, `ALLOWED_IDS`, `PYTHON_VERSION=3.12.7` as environment variables. Never upload `.env`.
 
 ## About
-Built by **Ansh**, founder of [Ansh Infotech](https://anshinfotech.odoo.com), a laptop and PC repair shop in Ghaziabad. I design the product, test it on real devices and make the decisions; AI coding tools help me write the code.
+Built by **Ansh**, a student from Ghaziabad who loves electronics, coding projects and content creation. I design the product, test it on real devices and make the decisions; AI coding tools help me write the code.
 
 <!-- CHECK: draft text, edit so it is true for you -->
 ## Why I built it
