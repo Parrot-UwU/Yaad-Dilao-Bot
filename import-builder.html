@@ -1,0 +1,297 @@
+<title>Yaad Dilao Import Builder</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: one utility column. Entry rows are responsive field grids, the ready-to-paste text sits below. */
+:root {
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --fg: #1c2330;
+  --muted: #5b6577;
+  --line: #d9dee7;
+  --accent: #2563a8;
+  --accent-fg: #ffffff;
+  --bad: #b42318;
+  --bad-bg: #fdecea;
+  --good: #1a7f4b;
+  --font: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12161d; --surface: #1a202a; --fg: #e8ecf3; --muted: #9aa4b6; --line: #2c3544;
+    --accent: #6aa8ee; --accent-fg: #0d1520; --bad: #ff8b7f; --bad-bg: #3a1c1a; --good: #5fcf94;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12161d; --surface: #1a202a; --fg: #e8ecf3; --muted: #9aa4b6; --line: #2c3544;
+  --accent: #6aa8ee; --accent-fg: #0d1520; --bad: #ff8b7f; --bad-bg: #3a1c1a; --good: #5fcf94;
+  color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 15px; line-height: 1.5;
+  padding-block: 24px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+h1 { font-size: 24px; line-height: 1.2; margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+h2 { font-size: 16px; margin: 0; }
+p { margin: 0; }
+.lede { color: var(--muted); margin-top: 6px; max-width: 62ch; }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.step { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; min-width: 0; }
+.step b { display: block; font-size: 13px; color: var(--accent); margin-bottom: 2px; }
+.note { background: var(--surface); border: 1px dashed var(--line); border-radius: 8px; padding: 10px 14px; color: var(--muted); font-size: 14px; }
+#rows { display: flex; flex-direction: column; gap: 12px; }
+.row { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px 14px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.row.invalid { border-color: var(--bad); }
+.row-head { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; }
+.row-head .num { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.err { color: var(--bad); font-size: 13px; font-weight: 500; flex: 1; text-align: right; }
+.f { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.f label { font-size: 12px; color: var(--muted); }
+.f-name { grid-column: span 2; } .f-month { grid-column: span 2; } .f-type { grid-column: span 2; } .f-notes { grid-column: span 2; }
+input, select, textarea, button { font: inherit; color: inherit; }
+input, select, textarea { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; width: 100%; min-width: 0; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button { cursor: pointer; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); padding: 8px 14px; font-weight: 500; }
+button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+button.x { padding: 2px 10px; font-size: 18px; line-height: 1.2; color: var(--muted); }
+.bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.status { color: var(--muted); font-size: 14px; }
+.status .bad { color: var(--bad); font-weight: 600; }
+.status .ok { color: var(--good); font-weight: 600; }
+.out { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.out-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.out textarea { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; min-height: 110px; resize: vertical; white-space: pre; overflow: auto; }
+.empty { color: var(--muted); }
+@media (max-width: 640px) {
+  .row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .f-name, .f-month, .f-type, .f-notes { grid-column: span 1; }
+  .f-name, .f-notes { grid-column: 1 / -1; }
+  .err { text-align: left; }
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Yaad Dilao Import Builder</h1>
+    <p class="lede">Fill in your dates here, copy the text, and paste it into the bot. No need to remember the CSV format.</p>
+  </header>
+
+  <div class="steps">
+    <div class="step"><b>1. Fill the rows</b>Name and date are required. Everything else is optional.</div>
+    <div class="step"><b>2. Copy</b>Press the Copy button under "Ready to paste".</div>
+    <div class="step"><b>3. Paste in Telegram</b>Open your bot, tap Import, then paste the text as a message.</div>
+  </div>
+
+  <p class="note" id="exampleNote">The first two rows are examples. Change them or remove them with ×.</p>
+
+  <section id="rows" aria-label="Events"></section>
+
+  <div class="bar">
+    <button type="button" id="addBtn" class="primary">Add row</button>
+    <button type="button" id="add5Btn">Add 5 rows</button>
+    <button type="button" id="clearBtn">Clear all</button>
+    <span class="status" id="status" aria-live="polite"></span>
+  </div>
+
+  <section aria-label="Ready to paste" style="display:flex;flex-direction:column;gap:10px">
+    <h2>Ready to paste</h2>
+    <div id="outputs"></div>
+  </section>
+</div>
+
+<script>
+(function () {
+  var TYPES = [["birthday", "Birthday"], ["anniversary", "Anniversary"], ["special", "Special day"], ["festival", "Festival"], ["bill", "Payment / bill"], ["custom", "Custom"]];
+  var TAGS = ["Family", "Friends", "Clients", "Staff", "Other"];
+  var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  var CHUNK = 3500; // Telegram messages are limited to 4096 characters
+  var KEY = "yaad-import-builder-v1";
+
+  var rowsEl = document.getElementById("rows");
+  var outEl = document.getElementById("outputs");
+  var statusEl = document.getElementById("status");
+  var noteEl = document.getElementById("exampleNote");
+  var uid = 0;
+  var edited = false;
+
+  function blank() { return { name: "", day: "", month: "", year: "", type: "birthday", tag: "Other", notes: "", repeat: "yearly" }; }
+  var EXAMPLES = [
+    { name: "Rahul", day: "12", month: "3", year: "1998", type: "birthday", tag: "Friends", notes: "likes watches", repeat: "yearly" },
+    { name: "Mom", day: "5", month: "11", year: "", type: "birthday", tag: "Family", notes: "", repeat: "yearly" }
+  ];
+
+  var data = [];
+  try {
+    var saved = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (saved && Array.isArray(saved.rows) && saved.rows.length) { data = saved.rows; edited = !!saved.edited; }
+  } catch (e) {}
+  if (!data.length) data = EXAMPLES.map(function (r) { return Object.assign({}, r); });
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify({ rows: data, edited: edited })); } catch (e) {}
+  }
+
+  function opt(v, t, sel) { return '<option value="' + v + '"' + (sel ? " selected" : "") + ">" + t + "</option>"; }
+
+  function buildRow(r) {
+    var id = ++uid;
+    var el = document.createElement("div");
+    el.className = "row";
+    el.innerHTML =
+      '<div class="row-head"><span class="num"></span><span class="err"></span><button type="button" class="x" aria-label="Remove this row">×</button></div>' +
+      '<div class="f f-name"><label for="n' + id + '">Name</label><input id="n' + id + '" data-k="name" type="text" maxlength="60" placeholder="Rahul" autocomplete="off"></div>' +
+      '<div class="f f-day"><label for="d' + id + '">Day</label><input id="d' + id + '" data-k="day" type="number" min="1" max="31" inputmode="numeric" placeholder="12"></div>' +
+      '<div class="f f-month"><label for="m' + id + '">Month</label><select id="m' + id + '" data-k="month">' +
+        opt("", "Month", !r.month) + MONTHS.map(function (m, i) { return opt(i + 1, m, String(r.month) === String(i + 1)); }).join("") + '</select></div>' +
+      '<div class="f f-year"><label for="y' + id + '">Year (optional)</label><input id="y' + id + '" data-k="year" type="number" min="1900" max="2100" inputmode="numeric" placeholder="1998"></div>' +
+      '<div class="f f-type"><label for="t' + id + '">Type</label><select id="t' + id + '" data-k="type">' +
+        TYPES.map(function (t) { return opt(t[0], t[1], r.type === t[0]); }).join("") + '</select></div>' +
+      '<div class="f f-tag"><label for="g' + id + '">Group</label><select id="g' + id + '" data-k="tag">' +
+        TAGS.map(function (t) { return opt(t, t, r.tag === t); }).join("") + '</select></div>' +
+      '<div class="f f-rep"><label for="r' + id + '">Repeat</label><select id="r' + id + '" data-k="repeat">' +
+        opt("yearly", "Every year", r.repeat !== "once") + opt("once", "Only once", r.repeat === "once") + '</select></div>' +
+      '<div class="f f-notes"><label for="o' + id + '">Notes (optional)</label><input id="o' + id + '" data-k="notes" type="text" maxlength="200" placeholder="likes watches" autocomplete="off"></div>';
+    el.querySelector('[data-k="name"]').value = r.name;
+    el.querySelector('[data-k="day"]').value = r.day;
+    el.querySelector('[data-k="year"]').value = r.year;
+    el.querySelector('[data-k="notes"]').value = r.notes;
+
+    el.addEventListener("input", function (ev) {
+      var k = ev.target.getAttribute("data-k");
+      if (!k) return;
+      r[k] = ev.target.value;
+      edited = true;
+      update();
+    });
+    el.querySelector(".x").addEventListener("click", function () {
+      var i = data.indexOf(r);
+      if (i > -1) data.splice(i, 1);
+      el.remove();
+      edited = true;
+      update();
+    });
+    el._row = r;
+    return el;
+  }
+
+  function isEmpty(r) { return !r.name.trim() && !r.day && !r.month && !r.year && !r.notes.trim(); }
+
+  function check(r) {
+    if (isEmpty(r)) return null;
+    if (!r.name.trim()) return "Add a name";
+    var d = parseInt(r.day, 10), m = parseInt(r.month, 10);
+    if (!m) return "Pick a month";
+    if (!d || d < 1) return "Add a day";
+    if (d > DAYS[m - 1]) return MONTHS[m - 1] + " has no day " + d;
+    if (r.year !== "") {
+      var y = parseInt(r.year, 10);
+      if (!y || y < 1900 || y > 2100) return "Year should be 4 digits, like 1998";
+      if (m === 2 && d === 29 && r.repeat === "once" && !(y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0))) return y + " is not a leap year";
+    }
+    if (r.repeat === "once" && r.year === "") return "One-time events need a year";
+    return "";
+  }
+
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function cell(s) { s = String(s); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+  function line(r) {
+    var date = pad(parseInt(r.day, 10)) + "-" + pad(parseInt(r.month, 10)) + (r.year !== "" ? "-" + parseInt(r.year, 10) : "");
+    return [cell(r.name.trim()), date, r.type, r.tag, cell(r.notes.trim()), r.repeat].join(",");
+  }
+
+  function update() {
+    var rowEls = rowsEl.children, ok = [], bad = 0, i;
+    for (i = 0; i < rowEls.length; i++) {
+      var el = rowEls[i], r = el._row, msg = check(r);
+      el.querySelector(".num").textContent = "Event " + (i + 1);
+      el.querySelector(".err").textContent = msg || "";
+      el.classList.toggle("invalid", !!msg);
+      if (msg) bad++; else if (msg === "") ok.push(line(r));
+    }
+    statusEl.innerHTML = '<span class="ok">' + ok.length + " ready</span>" + (bad ? ' · <span class="bad">' + bad + " need fixing</span>" : "");
+    noteEl.hidden = edited;
+    renderOut(ok);
+    save();
+  }
+
+  var outSig = "";
+  function renderOut(lines) {
+    var parts = [], cur = [], len = 0;
+    lines.forEach(function (l) {
+      if (len + l.length + 1 > CHUNK && cur.length) { parts.push(cur); cur = []; len = 0; }
+      cur.push(l); len += l.length + 1;
+    });
+    if (cur.length) parts.push(cur);
+    var sig = JSON.stringify(parts);
+    if (sig === outSig) return;
+    outSig = sig;
+    outEl.innerHTML = "";
+    if (!parts.length) {
+      outEl.innerHTML = '<p class="empty">Nothing yet. Complete a row above and it appears here.</p>';
+      return;
+    }
+    outEl.style.display = "flex"; outEl.style.flexDirection = "column"; outEl.style.gap = "12px";
+    parts.forEach(function (p, i) {
+      var box = document.createElement("div");
+      box.className = "out";
+      var title = parts.length > 1 ? "Message " + (i + 1) + " of " + parts.length + " (" + p.length + " events)" : p.length + (p.length === 1 ? " event" : " events");
+      box.innerHTML = '<div class="out-head"><b>' + title + '</b><button type="button" class="primary">Copy</button></div>' +
+        '<textarea id="out' + i + '" readonly aria-label="' + title + '"></textarea>' +
+        (parts.length > 1 ? '<p class="status">Telegram limits message length, so paste each message separately.</p>' : "");
+      var ta = box.querySelector("textarea");
+      ta.value = p.join("\n");
+      ta.rows = Math.min(p.length + 1, 10);
+      var btn = box.querySelector("button");
+      btn.addEventListener("click", function () {
+        function done(okk) {
+          btn.textContent = okk ? "Copied" : "Press Ctrl+C";
+          setTimeout(function () { btn.textContent = "Copy"; }, 2000);
+        }
+        function fallback() {
+          ta.focus(); ta.select();
+          var good = false;
+          try { good = document.execCommand("copy"); } catch (e) {}
+          done(good);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(ta.value).then(function () { done(true); }, fallback);
+        } else fallback();
+      });
+      outEl.appendChild(box);
+    });
+  }
+
+  function addRows(n) {
+    var last;
+    for (var i = 0; i < n; i++) {
+      var r = blank(); data.push(r);
+      last = buildRow(r); rowsEl.appendChild(last);
+    }
+    edited = true;
+    update();
+    if (last) { var f = last.querySelector('[data-k="name"]'); if (f && n === 1) f.focus(); }
+  }
+
+  document.getElementById("addBtn").addEventListener("click", function () { addRows(1); });
+  document.getElementById("add5Btn").addEventListener("click", function () { addRows(5); });
+  var clearBtn = document.getElementById("clearBtn"), armed = false;
+  clearBtn.addEventListener("click", function () {
+    if (!armed) {
+      armed = true; clearBtn.textContent = "Tap again to clear";
+      setTimeout(function () { armed = false; clearBtn.textContent = "Clear all"; }, 3000);
+      return;
+    }
+    armed = false; clearBtn.textContent = "Clear all";
+    data.length = 0; rowsEl.innerHTML = "";
+    addRows(1);
+  });
+
+  data.forEach(function (r) { rowsEl.appendChild(buildRow(r)); });
+  update();
+})();
+</script>
